@@ -21,12 +21,12 @@
     "node": ">=18"
   },
   "scripts": {
-    "build:native": "prebuildify native --out . --name electron-storekit --napi --strip",
+    "build:native": "sh scripts/buildUniversal.sh",
     "build:ts": "tsc",
     "build": "npm run build:native && npm run build:ts",
-    "prebuilds": "npm run build:native -- --arch arm64 && npm run build:native -- --arch x64",
+    "prebuilds": "npm run build:native",
     "test": "npm run build:ts && node --test 'test/*.test.js'",
-    "prepublishOnly": "npm run build:ts && npm run prebuilds"
+    "prepublishOnly": "npm run build"
   },
   "dependencies": {
     "node-gyp-build": "^4.8.0"

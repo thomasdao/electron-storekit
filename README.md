@@ -4,7 +4,7 @@ StoreKit 2 in-app purchases for Electron (and Node) on macOS.
 
 Electron's built-in `inAppPurchase` module wraps the original StoreKit API, which gives you receipts. This package wraps **StoreKit 2**: typed products, async purchases, `Transaction.updates`, and the **signed JWS transaction** that Apple's App Store Server Library and every modern backend expect.
 
-- macOS 13+, Apple silicon and Intel (prebuilt binaries, no Xcode needed to install)
+- macOS 13+, Apple silicon and Intel (one universal binary, no Xcode needed to install)
 - Electron main process (or plain Node inside a signed app bundle)
 - No server and no vendor lock-in: you get StoreKit's data and decide what to do with it
 
@@ -14,7 +14,7 @@ Electron's built-in `inAppPurchase` module wraps the original StoreKit API, whic
 yarn add github:thomasdao/electron-storekit#COMMIT_SHA
 ```
 
-Replace `COMMIT_SHA` with the full commit hash. The fork ships compiled JavaScript, types and both macOS binaries. Installation requires no build step.
+Replace `COMMIT_SHA` with the full commit hash. The fork ships compiled JavaScript, types and a universal macOS binary. Installation requires no build step.
 
 ## Use
 
@@ -87,7 +87,11 @@ cd example && npm install && PRODUCT_IDS=com.example.pro.monthly npm start
 
 ## Build from source
 
-Requires Xcode 15+ (Swift 5.9+). `npm run build` compiles Swift and the Node-API addon for the selected architecture and builds the TypeScript entry point. `npm run prebuilds` creates separate arm64 and x64 binaries. Commit `dist/` and `prebuilds/` alongside the corresponding source changes. Run `npm run build:ts && node --test test/verification.test.js` for offline verification tests.
+Requires Xcode 15+ (Swift 5.9+). Run `npm run build` to build the TypeScript entry point and universal Node-API addon. To rebuild only the addon, run `npm run prebuilds`.
+
+The build compiles Swift and C++ for Intel and Apple silicon separately, then uses `lipo` to merge and verify both architectures in `prebuilds/darwin-x64+arm64/electron-storekit.node`. Commit that file and `dist/` alongside the corresponding source changes.
+
+Run `npm run build:ts && node --test test/verification.test.js` for offline verification tests.
 
 ## License
 
