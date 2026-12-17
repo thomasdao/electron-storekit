@@ -2,13 +2,11 @@ import path from 'node:path';
 
 import {
   Product,
-  ProductType,
   PurchaseOptions,
   PurchaseResult,
   StoreKitErrorCode,
   Transaction,
   TransactionListener,
-  VerificationRecord,
 } from './types';
 
 export * from './types';
@@ -19,6 +17,7 @@ interface Binding {
   purchase(productId: string, appAccountToken?: string): Promise<string>;
   finish(transactionId: string): Promise<string>;
   currentEntitlements(): Promise<string>;
+  latestTransactions(): Promise<string>;
   sync(): Promise<string>;
   listen(listener: (json: string) => void): void;
   stopListening(): void;
@@ -78,19 +77,6 @@ export function purchase(productId: string, options: PurchaseOptions = {}): Prom
   return call((addon) => addon.purchase(productId, options.appAccountToken));
 }
 
-/** Build a server verification record without dropping incomplete purchases.
- * Leave the transaction unfinished and retry when renewal info is unavailable. */
-export function verificationRecord(transaction: Transaction): VerificationRecord {
-  const signedTransactionInfo = transaction.signedTransaction;
-  if (transaction.productType !== ProductType.AutoRenewable) {
-    return { signedTransactionInfo };
-  }
-  if (!transaction.signedRenewalInfo) {
-    throw new StoreKitError(StoreKitErrorCode.RenewalInfoMissing, 'Subscription renewal information is unavailable');
-  }
-  return { signedTransactionInfo, signedRenewalInfo: transaction.signedRenewalInfo };
-}
-
 /** Tells StoreKit the purchase was delivered. Call it only after your server
  * (or your app) has recorded the transaction. */
 export async function finish(transactionId: string): Promise<void> {
@@ -101,6 +87,12 @@ export async function finish(transactionId: string): Promise<void> {
  * subscriptions and non-consumables, minus refunds. */
 export function currentEntitlements(): Promise<Transaction[]> {
   return call((addon) => addon.currentEntitlements());
+}
+
+/** Latest transaction per originalId, including expired, refunded and revoked
+ * purchases. Use this for reconciliation, never as a list of active grants. */
+export function latestTransactions(): Promise<Transaction[]> {
+  return call((addon) => addon.latestTransactions());
 }
 
 /** Forces a sync with the App Store, for a "Restore Purchases" button. May

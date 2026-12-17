@@ -89,6 +89,13 @@ Napi::Value CurrentEntitlements(const Napi::CallbackInfo &info) {
   return promise;
 }
 
+Napi::Value LatestTransactions(const Napi::CallbackInfo &info) {
+  Request *request = NewRequest(info.Env());
+  Napi::Promise promise = request->deferred.Promise();
+  storekit_latest_transactions(request, SettleRequest);
+  return promise;
+}
+
 Napi::Value Sync(const Napi::CallbackInfo &info) {
   Request *request = NewRequest(info.Env());
   Napi::Promise promise = request->deferred.Promise();
@@ -147,6 +154,7 @@ Napi::Object Init(Napi::Env env, Napi::Object exports) {
   exports.Set("purchase", Napi::Function::New(env, Purchase));
   exports.Set("finish", Napi::Function::New(env, Finish));
   exports.Set("currentEntitlements", Napi::Function::New(env, CurrentEntitlements));
+  exports.Set("latestTransactions", Napi::Function::New(env, LatestTransactions));
   exports.Set("sync", Napi::Function::New(env, Sync));
   exports.Set("listen", Napi::Function::New(env, Listen));
   exports.Set("stopListening", Napi::Function::New(env, StopListeningBinding));

@@ -1,4 +1,4 @@
-import { Product, PurchaseOptions, PurchaseResult, StoreKitErrorCode, Transaction, TransactionListener, VerificationRecord } from './types';
+import { Product, PurchaseOptions, PurchaseResult, StoreKitErrorCode, Transaction, TransactionListener } from './types';
 export * from './types';
 export declare class StoreKitError extends Error {
     readonly code: StoreKitErrorCode;
@@ -10,15 +10,15 @@ export declare function products(identifiers: string[]): Promise<Product[]>;
 /** Shows Apple's purchase sheet. A purchased transaction stays unfinished
  * until you call `finish`, so StoreKit redelivers it if your app dies first. */
 export declare function purchase(productId: string, options?: PurchaseOptions): Promise<PurchaseResult>;
-/** Build a server verification record without dropping incomplete purchases.
- * Leave the transaction unfinished and retry when renewal info is unavailable. */
-export declare function verificationRecord(transaction: Transaction): VerificationRecord;
 /** Tells StoreKit the purchase was delivered. Call it only after your server
  * (or your app) has recorded the transaction. */
 export declare function finish(transactionId: string): Promise<void>;
 /** The transactions that currently entitle this Apple account: active
  * subscriptions and non-consumables, minus refunds. */
 export declare function currentEntitlements(): Promise<Transaction[]>;
+/** Latest transaction per originalId, including expired, refunded and revoked
+ * purchases. Use this for reconciliation, never as a list of active grants. */
+export declare function latestTransactions(): Promise<Transaction[]>;
 /** Forces a sync with the App Store, for a "Restore Purchases" button. May
  * show a sign-in sheet; StoreKit normally syncs on its own. */
 export declare function sync(): Promise<void>;

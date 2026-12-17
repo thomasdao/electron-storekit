@@ -8,8 +8,7 @@ const storekit = require('electron-storekit');
 const productIds = (process.env.PRODUCT_IDS ?? 'com.example.pro.monthly').split(',');
 
 async function deliver(transaction) {
-  // In production, send this record to the server and await successful verification.
-  storekit.verificationRecord(transaction);
+  // In production, verify the signed data on your server before finishing.
   console.log('transaction', transaction.productId, transaction.id, transaction.environment);
   await storekit.finish(transaction.id);
 }

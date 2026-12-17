@@ -152,6 +152,16 @@ public func storekitCurrentEntitlements(
     }
 }
 
+@_cdecl("storekit_latest_transactions")
+public func storekitLatestTransactions(
+    _ context: UnsafeMutableRawPointer?,
+    _ callback: StoreKitReply
+) {
+    Reply(context: context, callback: callback).run {
+        await TransactionStore.latestTransactions()
+    }
+}
+
 @_cdecl("storekit_sync")
 public func storekitSync(
     _ context: UnsafeMutableRawPointer?,

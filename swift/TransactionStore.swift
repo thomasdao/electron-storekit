@@ -14,6 +14,31 @@ actor TransactionStore {
         return await TransactionPayload(verification)
     }
 
+    /// History is for reconciliation. A revocation is itself a state update.
+    static func latestTransactions() async -> [TransactionPayload] {
+        var latest: [UInt64: VerificationResult<Transaction>] = [:]
+        for await result in Transaction.all {
+            let transaction = result.unsafePayloadValue
+            if let previous = latest[transaction.originalID]?.unsafePayloadValue {
+                // Match server ordering. A re-signed older purchase must not
+                // supersede a more recent renewal in the same chain.
+                if transaction.id == previous.id || transaction.purchaseDate == previous.purchaseDate {
+                    guard transaction.signedDate > previous.signedDate else { continue }
+                } else {
+                    guard transaction.purchaseDate > previous.purchaseDate else { continue }
+                }
+            }
+            latest[transaction.originalID] = result
+        }
+
+        // Only look up renewal info for the selected transactions.
+        var payloads: [TransactionPayload] = []
+        for result in latest.values {
+            payloads.append(await TransactionPayload(result))
+        }
+        return payloads
+    }
+
     func finish(_ identifier: UInt64) async throws {
         if let transaction = pending.removeValue(forKey: identifier) {
             await transaction.finish()

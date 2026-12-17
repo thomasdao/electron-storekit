@@ -20,9 +20,9 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.StoreKitError = void 0;
 exports.products = products;
 exports.purchase = purchase;
-exports.verificationRecord = verificationRecord;
 exports.finish = finish;
 exports.currentEntitlements = currentEntitlements;
+exports.latestTransactions = latestTransactions;
 exports.sync = sync;
 exports.onTransaction = onTransaction;
 const node_path_1 = __importDefault(require("node:path"));
@@ -76,18 +76,6 @@ function products(identifiers) {
 function purchase(productId, options = {}) {
     return call((addon) => addon.purchase(productId, options.appAccountToken));
 }
-/** Build a server verification record without dropping incomplete purchases.
- * Leave the transaction unfinished and retry when renewal info is unavailable. */
-function verificationRecord(transaction) {
-    const signedTransactionInfo = transaction.signedTransaction;
-    if (transaction.productType !== types_1.ProductType.AutoRenewable) {
-        return { signedTransactionInfo };
-    }
-    if (!transaction.signedRenewalInfo) {
-        throw new StoreKitError(types_1.StoreKitErrorCode.RenewalInfoMissing, 'Subscription renewal information is unavailable');
-    }
-    return { signedTransactionInfo, signedRenewalInfo: transaction.signedRenewalInfo };
-}
 /** Tells StoreKit the purchase was delivered. Call it only after your server
  * (or your app) has recorded the transaction. */
 async function finish(transactionId) {
@@ -97,6 +85,11 @@ async function finish(transactionId) {
  * subscriptions and non-consumables, minus refunds. */
 function currentEntitlements() {
     return call((addon) => addon.currentEntitlements());
+}
+/** Latest transaction per originalId, including expired, refunded and revoked
+ * purchases. Use this for reconciliation, never as a list of active grants. */
+function latestTransactions() {
+    return call((addon) => addon.latestTransactions());
 }
 /** Forces a sync with the App Store, for a "Restore Purchases" button. May
  * show a sign-in sheet; StoreKit normally syncs on its own. */

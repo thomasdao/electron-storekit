@@ -31,7 +31,6 @@ var StoreKitErrorCode;
     StoreKitErrorCode["InvalidArgument"] = "invalidArgument";
     StoreKitErrorCode["ProductNotFound"] = "productNotFound";
     StoreKitErrorCode["TransactionNotFound"] = "transactionNotFound";
-    StoreKitErrorCode["RenewalInfoMissing"] = "renewalInfoMissing";
     StoreKitErrorCode["StoreKit"] = "storeKit";
     StoreKitErrorCode["UnsupportedPlatform"] = "unsupportedPlatform";
 })(StoreKitErrorCode || (exports.StoreKitErrorCode = StoreKitErrorCode = {}));

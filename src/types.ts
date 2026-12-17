@@ -58,11 +58,6 @@ export interface Transaction {
   environment: string;
 }
 
-export interface VerificationRecord {
-  signedTransactionInfo: string;
-  signedRenewalInfo?: string;
-}
-
 export enum PurchaseOutcome {
   Purchased = 'purchased',
   /** Waiting on something outside the app (Ask to Buy, a bank). The
@@ -88,7 +83,6 @@ export enum StoreKitErrorCode {
   InvalidArgument = 'invalidArgument',
   ProductNotFound = 'productNotFound',
   TransactionNotFound = 'transactionNotFound',
-  RenewalInfoMissing = 'renewalInfoMissing',
   StoreKit = 'storeKit',
   UnsupportedPlatform = 'unsupportedPlatform',
 }

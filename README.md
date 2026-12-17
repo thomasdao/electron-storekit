@@ -22,8 +22,7 @@ Replace `COMMIT_SHA` with the full commit hash. The fork ships compiled JavaScri
 const storekit = require('electron-storekit');
 
 async function deliver(transaction) {
-  const record = storekit.verificationRecord(transaction);
-  await recordOnYourServer(record);
+  await recordOnYourServer(transaction);
   await storekit.finish(transaction.id);
 }
 
@@ -44,21 +43,19 @@ if (result.outcome === storekit.PurchaseOutcome.Purchased) {
 // "Restore Purchases" button
 await storekit.sync();
 const owned = await storekit.currentEntitlements();
-const records = owned.map(storekit.verificationRecord);
+await restoreOnYourServer(owned);
 ```
 
 ### Signed subscription data
 
-Purchases, current entitlements and transaction events expose the original
+Purchases, current entitlements, history and transaction events expose the original
 `signedTransaction`. Auto-renewable subscriptions also include `signedRenewalInfo`
 when StoreKit returns a verified renewal for the same original transaction and
 environment. A newer status never replaces the transaction ID you need to finish.
 
-`verificationRecord(transaction)` returns `{ signedTransactionInfo, signedRenewalInfo }`
-for subscriptions and `{ signedTransactionInfo }` for other purchases. If a
-subscription has no matching verified renewal, it throws
-`StoreKitErrorCode.RenewalInfoMissing` (`renewalInfoMissing`). Leave the purchase
-unfinished and retry with fresh StoreKit data. Reserve `sync()` for an explicit
+If renewal information is unavailable, the transaction is still delivered.
+Apps that require renewal data can leave it unfinished and retry with fresh
+StoreKit data. Reserve `sync()` for an explicit
 Restore action. Verify both JWS signatures and their association on the server.
 Do not log the signed strings.
 
@@ -68,6 +65,7 @@ Do not log the signed strings.
 - `purchase(productId, { appAccountToken? })`: shows Apple's sheet, resolves `{ outcome, transaction }`. `outcome` is `purchased`, `pending` (Ask to Buy, bank) or `cancelled`.
 - `finish(transactionId)`: tell StoreKit the purchase is delivered. Until then StoreKit redelivers it through `onTransaction`, even after a crash.
 - `currentEntitlements()`: transactions that entitle this Apple account now.
+- `latestTransactions()` returns one transaction per `originalId` from StoreKit history, including expired, refunded and revoked purchases. Use it for server reconciliation. A newer purchase wins over an older renewal, and the latest signature wins for the same transaction or purchase date. The result has no guaranteed order. Use `currentEntitlements()` to check current access.
 - `sync()`: force an App Store sync; may show a sign-in sheet.
 - `onTransaction(listener)`: returns an unsubscribe function.
 
@@ -75,7 +73,7 @@ Every transaction carries `signedTransaction` (the JWS), `verified` (StoreKit's 
 
 ## Things to know
 
-- **Verify on your server.** `verified` is a hint. Send the verification record to your backend and verify it with Apple's [App Store Server Library](https://github.com/apple/app-store-server-library-node) before granting anything.
+- **Verify on your server.** `verified` is a hint. Send the signed data to your backend and verify it with Apple's [App Store Server Library](https://github.com/apple/app-store-server-library-node) before granting anything.
 - **Main process only.** Call it from Electron's main process and reach it from pages over IPC (see `example/`).
 - **Signed builds only.** StoreKit answers only an app whose bundle id has products in App Store Connect. Unsigned `electron .` and plain `node` get `Unable to Complete Request`. Test with a sandbox Apple account on a signed development build, or a Mac App Store build.
 - **Mac App Store sandbox.** MAS builds need `com.apple.security.app-sandbox` and `com.apple.security.network.client` entitlements.

@@ -52,10 +52,6 @@ export interface Transaction {
     /** `Production`, `Sandbox` or `Xcode`. */
     environment: string;
 }
-export interface VerificationRecord {
-    signedTransactionInfo: string;
-    signedRenewalInfo?: string;
-}
 export declare enum PurchaseOutcome {
     Purchased = "purchased",
     /** Waiting on something outside the app (Ask to Buy, a bank). The
@@ -78,7 +74,6 @@ export declare enum StoreKitErrorCode {
     InvalidArgument = "invalidArgument",
     ProductNotFound = "productNotFound",
     TransactionNotFound = "transactionNotFound",
-    RenewalInfoMissing = "renewalInfoMissing",
     StoreKit = "storeKit",
     UnsupportedPlatform = "unsupportedPlatform"
 }

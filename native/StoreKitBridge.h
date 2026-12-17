@@ -12,6 +12,7 @@ void storekit_products(const char *identifiers_json, void *context, storekit_rep
 void storekit_purchase(const char *product_id, const char *app_account_token, void *context, storekit_reply reply);
 void storekit_finish(const char *transaction_id, void *context, storekit_reply reply);
 void storekit_current_entitlements(void *context, storekit_reply reply);
+void storekit_latest_transactions(void *context, storekit_reply reply);
 void storekit_sync(void *context, storekit_reply reply);
 void storekit_listen(storekit_reply reply);
 void storekit_stop_listening(void);
