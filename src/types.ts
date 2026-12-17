@@ -38,6 +38,8 @@ export interface Product {
 export interface Transaction {
   /** The JWS StoreKit signed. Send it to your server and verify it there. */
   signedTransaction: string;
+  /** Verified renewal JWS for this auto-renewable subscription, when available. */
+  signedRenewalInfo?: string;
   /** Whether StoreKit's on-device check passed. A hint, not proof. */
   verified: boolean;
   id: string;
@@ -54,6 +56,11 @@ export interface Transaction {
   appAccountToken: string | null;
   /** `Production`, `Sandbox` or `Xcode`. */
   environment: string;
+}
+
+export interface VerificationRecord {
+  signedTransactionInfo: string;
+  signedRenewalInfo?: string;
 }
 
 export enum PurchaseOutcome {
@@ -81,6 +88,7 @@ export enum StoreKitErrorCode {
   InvalidArgument = 'invalidArgument',
   ProductNotFound = 'productNotFound',
   TransactionNotFound = 'transactionNotFound',
+  RenewalInfoMissing = 'renewalInfoMissing',
   StoreKit = 'storeKit',
   UnsupportedPlatform = 'unsupportedPlatform',
 }

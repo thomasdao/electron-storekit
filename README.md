@@ -11,21 +11,25 @@ Electron's built-in `inAppPurchase` module wraps the original StoreKit API, whic
 ## Install
 
 ```sh
-npm install electron-storekit
+yarn add github:thomasdao/electron-storekit#COMMIT_SHA
 ```
 
-Importing it on Windows or Linux is safe; every call rejects with `StoreKitErrorCode.UnsupportedPlatform`.
+Replace `COMMIT_SHA` with the full commit hash. The fork ships compiled JavaScript, types and both macOS binaries. Installation requires no build step.
 
 ## Use
 
 ```js
 const storekit = require('electron-storekit');
 
-// At launch, before any purchase UI: transactions StoreKit delivers outside
-// `purchase` (unfinished ones, renewals, refunds, Ask to Buy, other devices).
-storekit.onTransaction(async (transaction) => {
-  await recordOnYourServer(transaction.signedTransaction);
+async function deliver(transaction) {
+  const record = storekit.verificationRecord(transaction);
+  await recordOnYourServer(record);
   await storekit.finish(transaction.id);
+}
+
+// Subscribe before showing purchase UI. Failed deliveries stay unfinished.
+storekit.onTransaction((transaction) => {
+  deliver(transaction).catch((error) => console.error('Delivery failed', error.code));
 });
 
 const products = await storekit.products(['com.example.pro.monthly']);
@@ -34,14 +38,29 @@ const result = await storekit.purchase(products[0].id, {
   appAccountToken: '6f9619ff-8b86-4011-b42d-00c04fc964ff', // optional, your user's UUID
 });
 if (result.outcome === storekit.PurchaseOutcome.Purchased) {
-  await recordOnYourServer(result.transaction.signedTransaction);
-  await storekit.finish(result.transaction.id);
+  await deliver(result.transaction);
 }
 
 // "Restore Purchases" button
 await storekit.sync();
 const owned = await storekit.currentEntitlements();
+const records = owned.map(storekit.verificationRecord);
 ```
+
+### Signed subscription data
+
+Purchases, current entitlements and transaction events expose the original
+`signedTransaction`. Auto-renewable subscriptions also include `signedRenewalInfo`
+when StoreKit returns a verified renewal for the same original transaction and
+environment. A newer status never replaces the transaction ID you need to finish.
+
+`verificationRecord(transaction)` returns `{ signedTransactionInfo, signedRenewalInfo }`
+for subscriptions and `{ signedTransactionInfo }` for other purchases. If a
+subscription has no matching verified renewal, it throws
+`StoreKitErrorCode.RenewalInfoMissing` (`renewalInfoMissing`). Leave the purchase
+unfinished and retry with fresh StoreKit data. Reserve `sync()` for an explicit
+Restore action. Verify both JWS signatures and their association on the server.
+Do not log the signed strings.
 
 ### API
 
@@ -56,7 +75,7 @@ Every transaction carries `signedTransaction` (the JWS), `verified` (StoreKit's 
 
 ## Things to know
 
-- **Verify on your server.** `verified` is a hint. Send `signedTransaction` to your backend and verify it with Apple's [App Store Server Library](https://github.com/apple/app-store-server-library-node) before granting anything.
+- **Verify on your server.** `verified` is a hint. Send the verification record to your backend and verify it with Apple's [App Store Server Library](https://github.com/apple/app-store-server-library-node) before granting anything.
 - **Main process only.** Call it from Electron's main process and reach it from pages over IPC (see `example/`).
 - **Signed builds only.** StoreKit answers only an app whose bundle id has products in App Store Connect. Unsigned `electron .` and plain `node` get `Unable to Complete Request`. Test with a sandbox Apple account on a signed development build, or a Mac App Store build.
 - **Mac App Store sandbox.** MAS builds need `com.apple.security.app-sandbox` and `com.apple.security.network.client` entitlements.
@@ -70,7 +89,7 @@ cd example && npm install && PRODUCT_IDS=com.example.pro.monthly npm start
 
 ## Build from source
 
-Needs Xcode 15+ (Swift 5.9+). `npm run build` compiles the Swift bridge (`swift/`) into a universal static library, links it into the Node-API addon (`native/`), and compiles `src/`. `npm run prebuilds` produces the binaries that ship in the package.
+Requires Xcode 15+ (Swift 5.9+). `npm run build` compiles Swift and the Node-API addon for the selected architecture and builds the TypeScript entry point. `npm run prebuilds` creates separate arm64 and x64 binaries. Commit `dist/` and `prebuilds/` alongside the corresponding source changes. Run `npm run build:ts && node --test test/verification.test.js` for offline verification tests.
 
 ## License
 

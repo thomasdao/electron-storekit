@@ -144,7 +144,9 @@ public func storekitCurrentEntitlements(
     Reply(context: context, callback: callback).run {
         var transactions: [TransactionPayload] = []
         for await verification in Transaction.currentEntitlements {
-            transactions.append(await TransactionStore.shared.remember(verification))
+            // Finished entitlements need no entry in the pending purchase cache.
+            // finish() also checks StoreKit's unfinished sequence.
+            transactions.append(await TransactionPayload(verification))
         }
         return transactions
     }
@@ -168,13 +170,12 @@ public func storekitSync(
 public func storekitListen(_ callback: StoreKitReply) {
     let reply = Reply(context: nil, callback: callback)
     Listener.shared.start {
-        for await verification in Transaction.unfinished {
-            guard !Task.isCancelled else { return }
-            reply.succeed(await TransactionStore.shared.remember(verification))
-        }
-        for await verification in Transaction.updates {
-            guard !Task.isCancelled else { return }
-            reply.succeed(await TransactionStore.shared.remember(verification))
+        for sequence in [Transaction.unfinished, Transaction.updates] {
+            for await verification in sequence {
+                guard !Task.isCancelled else { return }
+                let payload = await TransactionStore.shared.remember(verification)
+                Listener.shared.deliverIfActive { reply.succeed(payload) }
+            }
         }
     }
 }

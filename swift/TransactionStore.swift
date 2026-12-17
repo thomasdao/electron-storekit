@@ -8,10 +8,10 @@ actor TransactionStore {
 
     private var pending: [UInt64: Transaction] = [:]
 
-    func remember(_ verification: VerificationResult<Transaction>) -> TransactionPayload {
+    func remember(_ verification: VerificationResult<Transaction>) async -> TransactionPayload {
         let transaction = verification.unsafePayloadValue
         pending[transaction.id] = transaction
-        return TransactionPayload(verification)
+        return await TransactionPayload(verification)
     }
 
     func finish(_ identifier: UInt64) async throws {

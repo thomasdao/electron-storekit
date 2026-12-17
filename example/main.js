@@ -8,15 +8,15 @@ const storekit = require('electron-storekit');
 const productIds = (process.env.PRODUCT_IDS ?? 'com.example.pro.monthly').split(',');
 
 async function deliver(transaction) {
-  // Real apps send transaction.signedTransaction to their server, verify it
-  // there, and finish only after the server has recorded it.
+  // In production, send this record to the server and await successful verification.
+  storekit.verificationRecord(transaction);
   console.log('transaction', transaction.productId, transaction.id, transaction.environment);
   await storekit.finish(transaction.id);
 }
 
 app.whenReady().then(() => {
   storekit.onTransaction((transaction) => {
-    deliver(transaction).catch((error) => console.error('finish failed', error));
+    deliver(transaction).catch((error) => console.error('delivery failed', error.code));
   });
 
   ipcMain.handle('products', () => storekit.products(productIds));
@@ -29,7 +29,9 @@ app.whenReady().then(() => {
   });
   ipcMain.handle('restore', async () => {
     await storekit.sync();
-    return storekit.currentEntitlements();
+    const transactions = await storekit.currentEntitlements();
+    // Keep signed purchase data in the main process.
+    return transactions.map(({ productId, id, environment }) => ({ productId, id, environment }));
   });
 
   const window = new BrowserWindow({

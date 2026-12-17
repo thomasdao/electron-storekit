@@ -2,11 +2,13 @@ import path from 'node:path';
 
 import {
   Product,
+  ProductType,
   PurchaseOptions,
   PurchaseResult,
   StoreKitErrorCode,
   Transaction,
   TransactionListener,
+  VerificationRecord,
 } from './types';
 
 export * from './types';
@@ -76,6 +78,19 @@ export function purchase(productId: string, options: PurchaseOptions = {}): Prom
   return call((addon) => addon.purchase(productId, options.appAccountToken));
 }
 
+/** Build a server verification record without dropping incomplete purchases.
+ * Leave the transaction unfinished and retry when renewal info is unavailable. */
+export function verificationRecord(transaction: Transaction): VerificationRecord {
+  const signedTransactionInfo = transaction.signedTransaction;
+  if (transaction.productType !== ProductType.AutoRenewable) {
+    return { signedTransactionInfo };
+  }
+  if (!transaction.signedRenewalInfo) {
+    throw new StoreKitError(StoreKitErrorCode.RenewalInfoMissing, 'Subscription renewal information is unavailable');
+  }
+  return { signedTransactionInfo, signedRenewalInfo: transaction.signedRenewalInfo };
+}
+
 /** Tells StoreKit the purchase was delivered. Call it only after your server
  * (or your app) has recorded the transaction. */
 export async function finish(transactionId: string): Promise<void> {
@@ -94,7 +109,7 @@ export async function sync(): Promise<void> {
   await call((addon) => addon.sync());
 }
 
-const listeners = new Set<TransactionListener>();
+let listeners = new Set<TransactionListener>();
 
 /** Transactions StoreKit delivers outside `purchase`: unfinished ones from
  * earlier launches, then renewals, refunds, Ask to Buy approvals and
@@ -102,17 +117,22 @@ const listeners = new Set<TransactionListener>();
  * function that unsubscribes. */
 export function onTransaction(listener: TransactionListener): () => void {
   const addon = native();
-  listeners.add(listener);
-  if (listeners.size === 1) {
+  // Each registration owns its unsubscribe, even when callbacks are identical.
+  const subscription: TransactionListener = (transaction) => listener(transaction);
+  // Queued callbacks must only see subscribers from this listener session.
+  const session = listeners;
+  session.add(subscription);
+  if (session.size === 1) {
     addon.listen((json) => {
       const transaction = JSON.parse(json) as Transaction;
-      for (const subscriber of listeners) {
+      for (const subscriber of session) {
         subscriber(transaction);
       }
     });
   }
   return () => {
-    if (listeners.delete(listener) && listeners.size === 0) {
+    if (session.delete(subscription) && session.size === 0) {
+      listeners = new Set();
       addon.stopListening();
     }
   };

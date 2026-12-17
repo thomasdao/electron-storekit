@@ -2,7 +2,7 @@
   "targets": [
     {
       "target_name": "storekit",
-      "sources": ["native/addon.cc"],
+      "sources": ["addon.cc"],
       "include_dirs": ["<!(node -p \"require('node-addon-api').include_dir\")"],
       "defines": ["NAPI_CPP_EXCEPTIONS"],
       "xcode_settings": {
@@ -16,14 +16,14 @@
             {
               "action_name": "build_swift",
               "inputs": [
-                "swift/StoreKitBridge.swift",
-                "swift/Payloads.swift",
-                "swift/TransactionStore.swift",
-                "swift/Listener.swift",
-                "scripts/buildSwift.sh"
+                "../swift/StoreKitBridge.swift",
+                "../swift/Payloads.swift",
+                "../swift/TransactionStore.swift",
+                "../swift/Listener.swift",
+                "../scripts/buildSwift.sh"
               ],
               "outputs": ["<(module_root_dir)/build/swift/libStoreKitBridge.a"],
-              "action": ["sh", "scripts/buildSwift.sh", "<(module_root_dir)/build/swift"]
+              "action": ["sh", "../scripts/buildSwift.sh", "<(module_root_dir)/build/swift", "<(target_arch)"]
             }
           ],
           "libraries": ["<(module_root_dir)/build/swift/libStoreKitBridge.a"],

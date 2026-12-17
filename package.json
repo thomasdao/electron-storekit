@@ -15,26 +15,25 @@
   },
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
-  "files": ["dist", "native", "swift", "scripts/buildSwift.sh", "binding.gyp", "prebuilds"],
+  "files": ["dist", "prebuilds"],
   "os": ["darwin"],
   "engines": {
     "node": ">=18"
   },
   "scripts": {
-    "install": "node-gyp-build",
-    "build:native": "node-gyp rebuild",
+    "build:native": "prebuildify native --out . --name electron-storekit --napi --strip",
     "build:ts": "tsc",
     "build": "npm run build:native && npm run build:ts",
-    "prebuilds": "prebuildify --napi --strip --arch arm64 && prebuildify --napi --strip --arch x64",
+    "prebuilds": "npm run build:native -- --arch arm64 && npm run build:native -- --arch x64",
     "test": "npm run build:ts && node --test 'test/*.test.js'",
     "prepublishOnly": "npm run build:ts && npm run prebuilds"
   },
   "dependencies": {
-    "node-addon-api": "^8.0.0",
     "node-gyp-build": "^4.8.0"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
+    "node-addon-api": "^8.0.0",
     "node-gyp": "^11.0.0",
     "prebuildify": "^6.0.0",
     "typescript": "^5.6.0"

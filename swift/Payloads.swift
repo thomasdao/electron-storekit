@@ -75,6 +75,8 @@ struct ProductPayload: Encodable {
 struct TransactionPayload: Encodable {
     /// The JWS StoreKit signed. Send this to your server and verify it there.
     let signedTransaction: String
+    /// Omitted when StoreKit has no verified renewal for this subscription yet.
+    let signedRenewalInfo: String?
     /// Whether StoreKit's on-device check passed. A hint, not proof.
     let verified: Bool
     let id: String
@@ -89,15 +91,17 @@ struct TransactionPayload: Encodable {
     let appAccountToken: String?
     let environment: String
 
-    init(_ verification: VerificationResult<Transaction>) {
+    init(_ verification: VerificationResult<Transaction>) async {
         let transaction: Transaction
         switch verification {
         case .verified(let value):
             transaction = value
             verified = true
+            signedRenewalInfo = await Self.renewalJWS(for: value)
         case .unverified(let value, _):
             transaction = value
             verified = false
+            signedRenewalInfo = nil
         }
         signedTransaction = verification.jwsRepresentation
         id = String(transaction.id)
@@ -111,6 +115,22 @@ struct TransactionPayload: Encodable {
         isUpgraded = transaction.isUpgraded
         appAccountToken = transaction.appAccountToken?.uuidString.lowercased()
         environment = transaction.environment.rawValue
+    }
+
+    private static func renewalJWS(for transaction: Transaction) async -> String? {
+        // Status belongs to a subscription chain. Its latest transaction may be
+        // newer than the unfinished event that the caller still needs to finish.
+        guard transaction.productType == .autoRenewable,
+              let status = await transaction.subscriptionStatus,
+              case .verified(let current) = status.transaction,
+              current.originalID == transaction.originalID,
+              current.environment == transaction.environment,
+              case .verified(let renewal) = status.renewalInfo,
+              renewal.originalTransactionID == transaction.originalID,
+              renewal.environment == transaction.environment else {
+            return nil
+        }
+        return status.renewalInfo.jwsRepresentation
     }
 }
 
